@@ -1,16 +1,17 @@
 import type { BookingSummaryProps } from "@/components/patterns/BookingSummary";
-import { Cat, Dog, User, Users } from "@/components/ui/Icon";
+import { Cat, Dog, Stethoscope, User, Users } from "@/components/ui/Icon";
 import {
   BOOKING_LOCATION,
   BOOKING_PET_LINES,
-  BOOKING_SERVICES,
   BOOKING_VETS,
+  DEFAULT_SERVICE_DURATION,
   NEW_PET_OPTION,
   SLOT_MINUTES,
+  SERVICE_DURATIONS,
+  SERVICE_ICONS,
 } from "@/lib/booking/booking.constants";
 import {
   agendaVet,
-  findBookingService,
   fullDay,
   labelToMinutes,
   longDay,
@@ -31,6 +32,9 @@ import {
   STEP_COPY,
   STEP_ORDER,
 } from "./BookingFlow.constants";
+import type {
+  BranchServiceDto,
+} from "@/lib/api/branches.contract";
 import type {
   BookingSelection,
   BookingStepId,
@@ -138,23 +142,25 @@ export function bookingSummary(
   BookingSummaryProps,
   "eyebrow" | "date" | "time" | "service" | "pet" | "vet" | "location"
 > {
-  const service = findBookingService(selection.serviceId);
+  const serviceName = selection.serviceName;
   const pet = pets.find((item) => item.id === selection.petId);
-  const vet = selection.vetId
-    ? agendaVet(selection.vetId)
-    : undefined;
+  const vet = selection.vetId ? agendaVet(selection.vetId) : undefined;
+  const duration =
+    SERVICE_DURATIONS[selection.serviceId] ?? DEFAULT_SERVICE_DURATION;
 
   return {
     eyebrow: "Your visit",
     date: selection.date ? fullDay(selection.date) : "Pick a date",
     time:
-      selection.time && service
-        ? timeRange(selection.time, service.duration)
+      selection.time && serviceName
+        ? timeRange(selection.time, duration)
         : "",
-    service: service
+    service: serviceName
       ? {
-          title: service.title,
-          detail: `${service.duration} min · ${service.duration / SLOT_MINUTES} slots of ${SLOT_MINUTES} min`,
+          title: serviceName,
+          detail: `${duration} min · ${Math.round(
+            (duration / SLOT_MINUTES) * SLOT_MINUTES,
+          )} min · ${SLOT_MINUTES} min slots`,
         }
       : {
           title: "Service",
@@ -167,9 +173,7 @@ export function bookingSummary(
         }
       : {
           title: "Pet",
-          detail: selection.petId === NEW_PET_ID
-            ? "New pet"
-            : "Not selected yet",
+          detail: selection.petId === NEW_PET_ID ? "New pet" : "Not selected yet",
         },
     vet: vet
       ? {
@@ -195,13 +199,11 @@ export function barSummaryLine(
   selection: BookingSelection,
   pets: PetItem[],
 ): string {
-  const service = findBookingService(selection.serviceId);
-  const vet = selection.vetId
-    ? agendaVet(selection.vetId)
-    : undefined;
+  const serviceName = selection.serviceName;
+  const vet = selection.vetId ? agendaVet(selection.vetId) : undefined;
 
   return [
-    service?.title,
+    serviceName,
     petName(selection.petId, pets),
     vet?.name,
   ]
@@ -279,35 +281,22 @@ export function petOptions(pets: PetItem[]): OptionItem[] {
 }
 
 /**
- * Options of the service step; vaccinations mention what the chosen pet needs.
+ * Options of the service step, built from the branch's services.
  *
- * @param petId Id of the chosen pet.
- * @param pets Customer's registered pets.
+ * @param branchServices Services offered by the branch.
  * @returns The options, in display order.
  */
 export function serviceOptions(
-  petId: string,
-  pets: PetItem[],
+  branchServices: BranchServiceDto[],
 ): OptionItem[] {
-  const pet = pets.find((item) => item.id === petId);
-
-  const needsVaccine =
-    pet?.vaccineStatus === "overdue" ||
-    pet?.vaccineStatus === "due-soon";
-
-  return BOOKING_SERVICES.map(
-    ({ id, title, description, duration, icon, unavailable }) => ({
-      id,
-      icon,
-      title,
-      subtitle:
-        id === "vaccinations" && needsVaccine
-          ? "Rabies booster due Oct 20 · Lepto overdue"
-          : description,
-      meta: `${duration} min`,
-      disabled: unavailable,
-    }),
-  );
+  return branchServices.map((bs) => ({
+    id: bs.service.slug,
+    icon: SERVICE_ICONS[bs.service.slug] ?? Stethoscope,
+    title: bs.service.name,
+    subtitle: bs.service.shortDescription ?? bs.service.description ?? "",
+    meta: `${SERVICE_DURATIONS[bs.service.slug] ?? DEFAULT_SERVICE_DURATION} min`,
+    disabled: false,
+  }));
 }
 
 /**
@@ -339,7 +328,9 @@ export function confirmedAppointment(
   selection: BookingSelection,
   pets: PetItem[],
 ) {
-  const service = findBookingService(selection.serviceId);
+  const serviceName = selection.serviceName;
+  const duration =
+    SERVICE_DURATIONS[selection.serviceId] ?? DEFAULT_SERVICE_DURATION;
   const [weekday, month, day] = shortDay(selection.date)
     .replace(",", "")
     .split(" ");
@@ -348,8 +339,8 @@ export function confirmedAppointment(
     month,
     day: day.padStart(2, "0"),
     weekday,
-    service: service?.title ?? "",
-    time: `${selection.time} · ${service?.duration} min`,
+    service: serviceName ?? "",
+    time: `${selection.time} · ${duration} min`,
     pet: petName(selection.petId, pets),
     vet: agendaVet(selection.vetId).name,
     location: "Main clinic",
@@ -367,7 +358,9 @@ export function calendarFileHref(
   selection: BookingSelection,
   pets: PetItem[],
 ): string {
-  const service = findBookingService(selection.serviceId);
+  const serviceName = selection.serviceName;
+  const duration =
+    SERVICE_DURATIONS[selection.serviceId] ?? DEFAULT_SERVICE_DURATION;
 
   const start =
     selection.date.replaceAll("-", "") +
@@ -378,14 +371,14 @@ export function calendarFileHref(
     selection.date.replaceAll("-", "") +
     "T" +
     minutesToStamp(
-      labelToMinutes(selection.time) + (service?.duration ?? 0),
+      labelToMinutes(selection.time) + duration,
     );
 
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "BEGIN:VEVENT",
-    `SUMMARY:${service?.title} · ${petName(selection.petId, pets)} at CONVET`,
+    `SUMMARY:${serviceName} · ${petName(selection.petId, pets)} at CONVET`,
     `DTSTART;TZID=America/Aruba:${start}`,
     `DTEND;TZID=America/Aruba:${end}`,
     "LOCATION:CONVET Aruba",
@@ -423,10 +416,10 @@ export function confirmationChatHref(
   selection: BookingSelection,
   pets: PetItem[],
 ): string {
-  const service = findBookingService(selection.serviceId);
+  const serviceName = selection.serviceName;
 
   return whatsappLink(
-    `Hi! I booked ${service?.title} for ${petName(selection.petId, pets)} on ${whenLine(selection)}.`,
+    `Hi! I booked ${serviceName} for ${petName(selection.petId, pets)} on ${whenLine(selection)}.`,
   );
 }
 
