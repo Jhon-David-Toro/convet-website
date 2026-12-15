@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
+import type { BranchServiceDto } from "@/lib/api/branches.contract";
 import type { BookingSlot, BookingVet } from "@/lib/booking/booking.types";
 import type { PetItem } from "@/lib/customer/customer.types";
 import type { SavePet } from "@/components/sections/MyPets/MyPets.types";
@@ -15,6 +16,8 @@ export type BookingStepId =
 export type BookingSelection = {
   petId: string;
   serviceId: string;
+  branchServiceId?: string;
+  serviceName?: string;
   vetId: string;
   date: string;
   time: string;
@@ -28,6 +31,8 @@ export type ConfirmResult =
 
 export type BookingFlowProps = {
   pets: PetItem[];
+  branchServices: BranchServiceDto[];
+  error?: string;
   initialServiceId?: string;
   onConfirm?: (selection: BookingSelection) => Promise<ConfirmResult>;
   onAddPet?: SavePet;
@@ -36,6 +41,7 @@ export type BookingFlowProps = {
 export type UseBookingSelectionParams = {
   initialPetId: string;
   initialServiceId: string;
+  branchServices: BranchServiceDto[];
 };
 
 export type BookingSelectionState = {
@@ -44,6 +50,11 @@ export type BookingSelectionState = {
   setField: <Field extends keyof BookingSelection>(
     field: Field,
     value: BookingSelection[Field],
+  ) => void;
+  chooseService: (
+    serviceId: string,
+    branchServiceId: string,
+    serviceName: string,
   ) => void;
   chooseDate: (iso: string) => void;
   chooseVet: (vetId: string) => void;
@@ -61,6 +72,7 @@ export type BookingFlowState = BookingSelectionState & {
   restart: () => void;
   pickAlternative: (time: string) => void;
   goTo: (step: BookingStepId) => void;
+  branchServices: BranchServiceDto[];
 };
 
 export type UseBookingFlowParams = Pick<
@@ -68,6 +80,7 @@ export type UseBookingFlowParams = Pick<
   "initialServiceId" | "onConfirm"
 > & {
   initialPetId: string;
+  branchServices: BranchServiceDto[];
 };
 
 export type StepHeadingProps = {
@@ -84,6 +97,12 @@ export type StepPetProps = StepProps & {
 
 export type StepServiceProps = StepProps & {
   pet: PetItem;
+  branchServices: BranchServiceDto[];
+  chooseService: (
+    serviceId: string,
+    branchServiceId: string,
+    serviceName: string,
+  ) => void;
 };
 
 export type StepVetProps = Pick<BookingFlowState, "selection" | "chooseVet">;
