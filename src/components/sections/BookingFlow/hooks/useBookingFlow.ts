@@ -19,11 +19,13 @@ import { useBookingSteps } from "./useBookingSteps";
 export function useBookingFlow({
   initialPetId,
   initialServiceId = "",
+  branchServices,
   onConfirm,
 }: UseBookingFlowParams): BookingFlowState {
   const selectionState = useBookingSelection({
     initialPetId,
     initialServiceId,
+    branchServices,
   });
 
   const { toStart, goTo, ...steps } = useBookingSteps();
@@ -79,6 +81,7 @@ export function useBookingFlow({
   return {
     ...selectionState,
     ...steps,
+    branchServices,
     goTo,
     alternatives,
     confirming,
