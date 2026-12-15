@@ -22,6 +22,13 @@ export type BookingService = {
   unavailable?: boolean;
 };
 
+/** Identificador de la asignación servicio-sucursal devuelto por el backend. */
+export type BranchServiceRef = {
+  idBranchService: string;
+  serviceId: string;
+  branchId: string;
+};
+
 export type SlotState = "open" | "full" | "blocked";
 
 export type BookingSlot = {
