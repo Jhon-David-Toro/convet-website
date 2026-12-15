@@ -86,6 +86,7 @@ jobs:
           } > site/index.html
           {
             echo "slug=$SLUG"
+            echo "root_url=$BASE/"
             echo "run_url=$BASE/runs/$GITHUB_RUN_NUMBER/"
             echo "latest_url=$BASE/latest/$SLUG/"
           } >> "$GITHUB_OUTPUT"
@@ -108,6 +109,27 @@ jobs:
           destination_dir: latest/${{ steps.site.outputs.slug }}
           keep_files: true
 
+      - name: Update the index page of all reports
+        if: ${{ always() && steps.site.outcome == 'success' }}
+        run: |
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" pages
+          cd pages
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>CONVET E2E reports</title>'
+            echo '<style>body{font:16px system-ui;max-width:640px;margin:48px auto;padding:0 16px}li{margin:6px 0}</style>'
+            echo '<h1>CONVET E2E reports</h1><h2>Latest by branch</h2><ul>'
+            for d in latest/*/; do [ -d "$d" ] && echo "<li><a href=\"$d\">$(basename "$d")</a></li>"; done
+            echo '</ul><h2>Runs</h2><ul>'
+            for n in $(ls runs 2>/dev/null | sort -rn); do echo "<li><a href=\"runs/$n/\">Run #$n</a></li>"; done
+            echo '</ul>'
+          } > index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet && exit 0
+          git commit -m "docs: update the index of e2e reports"
+          for attempt in 1 2 3; do git push && break; git pull --rebase; done
+
       - name: Comment the report link on the pull request
         if: ${{ always() && github.event_name == 'pull_request' && steps.site.outcome == 'success' }}
         uses: marocchino/sticky-pull-request-comment@v2
@@ -123,6 +145,8 @@ jobs:
         run: |
           {
             echo "## E2E result"
+            echo ""
+            echo "All reports: ${{ steps.site.outputs.root_url }}"
             echo ""
             echo "Report of this run: ${{ steps.site.outputs.run_url }}"
             echo ""
