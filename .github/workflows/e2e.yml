@@ -16,7 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write # publish the report to the gh-pages branch
+  pull-requests: write # sticky comment with the report link
 
 jobs:
   e2e:
@@ -60,14 +61,69 @@ jobs:
       - name: Run the E2E suite
         run: pnpm e2e
 
+      - name: Prepare the report site
+        id: site
+        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          SLUG="$(echo "$BRANCH" | tr '/' '-')"
+          BASE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          mkdir -p site
+          cp -r playwright-report site/playwright 2>/dev/null || true
+          cp -r cucumber-report site/cucumber 2>/dev/null || true
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>CONVET E2E</title>'
+            echo '<style>body{font:16px system-ui;max-width:640px;margin:48px auto;padding:0 16px}a{display:block;margin:8px 0}</style>'
+            echo "<h1>CONVET E2E · run #$GITHUB_RUN_NUMBER</h1>"
+            echo "<p>Branch <b>$BRANCH</b> · commit <code>${GITHUB_SHA::7}</code></p>"
+            echo '<a href="playwright/">Playwright report (videos, screenshots per step, traces)</a>'
+            echo '<a href="cucumber/">Cucumber / Gherkin report</a>'
+          } > site/index.html
+          {
+            echo "slug=$SLUG"
+            echo "run_url=$BASE/runs/$GITHUB_RUN_NUMBER/"
+            echo "latest_url=$BASE/latest/$SLUG/"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish this run (permanent link)
+        if: ${{ always() && steps.site.outcome == 'success' }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          destination_dir: runs/${{ github.run_number }}
+          keep_files: true
+
+      - name: Publish as latest of the branch
+        if: ${{ always() && steps.site.outcome == 'success' }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          destination_dir: latest/${{ steps.site.outputs.slug }}
+          keep_files: true
+
+      - name: Comment the report link on the pull request
+        if: ${{ always() && github.event_name == 'pull_request' && steps.site.outcome == 'success' }}
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: e2e-report
+          message: |
+            **E2E report** · run #${{ github.run_number }}
+            - [Playwright report (videos, screenshots, traces)](${{ steps.site.outputs.run_url }}playwright/)
+            - [Cucumber report](${{ steps.site.outputs.run_url }}cucumber/)
+
       - name: Summary
         if: always()
         run: |
           {
             echo "## E2E result"
             echo ""
-            echo "Download the **e2e-evidence** artifact: \`playwright-report/\` (HTML report with videos, screenshots per step and traces)"
-            echo "and \`cucumber-report/index.html\` (Gherkin report)."
+            echo "Report of this run: ${{ steps.site.outputs.run_url }}"
+            echo ""
+            echo "Latest of this branch: ${{ steps.site.outputs.latest_url }}"
+            echo ""
+            echo "Videos, screenshots per step and traces are also in the e2e-evidence artifact."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload evidence (reports, videos, screenshots, traces)
