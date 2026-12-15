@@ -39,6 +39,23 @@ export const branchStaffSchema = staffBranchSchema.extend({
   staff: staffRecordSchema.extend({ user: staffUserSchema.extend({ idUser: z.string() }) }),
 });
 
+/** Bookable veterinarian of a branch, as the public `GET /branches/:branchId/staff` sends it (CUSTOMER/STAFF).
+ * Only public fields: id, name and optional specialty. No email, phone, role or user ids. */
+export const publicVetSchema = z.object({
+  idStaff: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  specialty: optionalText,
+});
+
+/** One branch of the signed-in STAFF user, as `GET /staff/me/branches` sends it. */
+export const staffMyBranchSchema = z.object({
+  branchId: z.string(),
+  name: z.string(),
+  timeZone: z.string(),
+  isActive: z.boolean(),
+});
+
 export type StaffPosition = (typeof STAFF_POSITIONS)[number];
 
 export type StaffMemberDto = z.infer<typeof staffMemberSchema>;
@@ -50,6 +67,10 @@ export type StaffBranchDto = z.infer<typeof staffBranchSchema>;
 export type StaffBranchWithBranchDto = z.infer<typeof staffBranchWithBranchSchema>;
 
 export type BranchStaffDto = z.infer<typeof branchStaffSchema>;
+
+export type PublicVetDto = z.infer<typeof publicVetSchema>;
+
+export type StaffMyBranchDto = z.infer<typeof staffMyBranchSchema>;
 
 /** Body of `POST /staff`: the user must already have the STAFF or ADMIN role. */
 export type CreateStaffDto = { userId: string; staffNumber: string; position: StaffPosition; specialty?: string };
@@ -64,4 +85,5 @@ export const STAFF_ENDPOINTS = {
   branches: (idStaff: string) => `/staff/${encodeURIComponent(idStaff)}/branches`,
   endBranch: (idStaff: string, idStaffBranch: string) => `/staff/${encodeURIComponent(idStaff)}/branches/${encodeURIComponent(idStaffBranch)}/end`,
   ofBranch: (idBranch: string) => `/branches/${encodeURIComponent(idBranch)}/staff`,
+  myBranches: "/staff/me/branches",
 } as const;
