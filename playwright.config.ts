@@ -77,7 +77,7 @@ export default defineConfig({
           url: `http://localhost:${APP_PORT}`,
           reuseExistingServer: !process.env.CI,
           timeout: 180_000,
-          env: { BACKEND_API_URL: REAL_BACKEND || `http://127.0.0.1:${MOCK_PORT}`, NEXT_PUBLIC_SITE_URL: `http://localhost:${APP_PORT}` },
+          env: { BACKEND_API_URL: REAL_BACKEND || `http://127.0.0.1:${MOCK_PORT}`, NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:${APP_PORT}` },
         },
       ],
 });
