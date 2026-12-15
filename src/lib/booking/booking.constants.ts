@@ -1,6 +1,8 @@
+import type { LucideIcon } from "lucide-react";
+
 import { Pill, Plus, Stethoscope, Syringe } from "@/components/ui/Icon";
 
-import type { BookingService, BookingVet } from "./booking.types";
+import type { BookingVet } from "./booking.types";
 
 export const BOOKING_TODAY = "2026-10-08";
 
@@ -20,12 +22,6 @@ export const ANY_VET_ID = "any";
 
 export const BOOKING_LOCATION = { title: "CONVET Aruba", detail: "Plans change? Reschedule from your account or WhatsApp" };
 
-export const BOOKING_SERVICES: BookingService[] = [
-  { id: "consultations", title: "Consultation", description: "Check-up, new symptoms or second opinion", duration: 30, icon: Stethoscope },
-  { id: "vaccinations", title: "Vaccination", description: "Core and lifestyle vaccines", duration: 20, icon: Syringe },
-  { id: "treatments", title: "Treatment follow-up", description: "Booked by our team after a consultation", duration: 20, icon: Pill, unavailable: true },
-];
-
 export const BOOKING_VETS: BookingVet[] = [
   { id: ANY_VET_ID, name: "Any available vet", role: "Veterinarian", license: "", weekdays: [1, 2, 4, 5], startMinutes: 540, endMinutes: 720, schedule: "Earliest across the team: Fri, Oct 9 · 9:00 AM", nextLabel: "Fastest" },
   { id: "shirley", name: "Dr. Shirley", role: "Veterinarian", license: "VET-002", weekdays: [1, 2, 4, 5], startMinutes: 540, endMinutes: 720, schedule: "Mon, Tue, Thu, Fri · 9:00 AM – 12:00 PM · Off Wednesdays", nextLabel: "Next: Fri 9:10 AM" },
@@ -34,6 +30,25 @@ export const BOOKING_VETS: BookingVet[] = [
   { id: "susana", name: "Dr. Susana", role: "Veterinarian", license: "VET-005", weekdays: [2, 3, 4, 5, 6], startMinutes: 480, endMinutes: 780, schedule: "Tue – Sat · 8:00 AM – 1:00 PM", nextLabel: "Next: Sat 8:00 AM" },
   { id: "andreina", name: "Dr. Andreina", role: "Veterinarian", license: "VET-006", weekdays: [], startMinutes: 540, endMinutes: 720, schedule: "Not available Oct 5 – 18 · back Oct 19", nextLabel: "Unavailable", unavailable: true },
 ];
+
+/**
+ * Datos de presentación por slug de servicio (duración e icono).
+ * El catálogo operativo (qué servicios están disponibles en cada sucursal)
+ * proviene del backend vía GET /branches/:branchId/services.
+ */
+export const SERVICE_DURATIONS: Record<string, number> = {
+  consultations: 30,
+  vaccinations: 20,
+  treatments: 20,
+};
+
+export const SERVICE_ICONS: Record<string, LucideIcon> = {
+  consultations: Stethoscope,
+  vaccinations: Syringe,
+  treatments: Pill,
+};
+
+export const DEFAULT_SERVICE_DURATION = 30;
 
 export const BOOKING_PET_LINES: Record<string, string> = {
   luna: "Dog · 4 yrs 3 mos · Rabies due Oct 20",
@@ -53,6 +68,12 @@ export const FULL_FORMAT = new Intl.DateTimeFormat("en-US", { weekday: "short", 
 
 export const MINUTES_PER_HOUR = 60;
 
+export const MS_PER_DAY = 86_400_000;
+
+export const MS_PER_MINUTE = 60_000;
+
 export const NOON = 12;
 
 export const DAYS_IN_MONTH = 31;
+
+export const NEW_PET_ID = "new";
