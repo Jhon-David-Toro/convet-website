@@ -1,5 +1,6 @@
 import type { SelectOption } from "@/components/ui/Select";
-import { BOOKING_SERVICES, BOOKING_VETS } from "@/lib/booking/booking.constants";
+
+import { BOOKING_VETS } from "@/lib/booking/booking.constants";
 
 import type { AppointmentValues } from "./AppointmentModal.types";
 
@@ -11,10 +12,15 @@ export const MODAL_WIDTH = "47.5rem";
 
 export const INITIAL_APPOINTMENT: AppointmentValues = { patient: "", service: "consultations", vet: "larry", date: "10 / 14 / 2026", time: "", notes: "", notify: true };
 
-export const SERVICE_OPTIONS: SelectOption[] = BOOKING_SERVICES.filter((service) => !service.unavailable).map((service) => ({
-  value: service.id,
-  label: `${service.title} · ${service.duration} min`,
-}));
+/**
+ * Service options for the staff appointment modal. These are static display values;
+ * the backend validates availability and assignment when saving.
+ */
+export const MODAL_SERVICE_OPTIONS: SelectOption[] = [
+  { value: "consultations", label: "Consultation · 30 min" },
+  { value: "vaccinations", label: "Vaccination · 20 min" },
+  { value: "treatments", label: "Treatment follow-up · 20 min" },
+];
 
 export const VET_OPTIONS: SelectOption[] = BOOKING_VETS.filter((vet) => !vet.unavailable && vet.license).map((vet) => ({
   value: vet.id,

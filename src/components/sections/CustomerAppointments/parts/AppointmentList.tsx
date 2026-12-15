@@ -16,16 +16,23 @@ import styles from "../CustomerAppointments.module.scss";
  * @param props Props of the component, see {@link AppointmentListProps}.
  * @param props.tab Selected tab.
  * @param props.appointments Appointments of that tab.
+ * @param props.onReschedule Opens the reschedule dialog of an appointment.
  * @returns The rendered element.
  */
-export function AppointmentList({ tab, appointments }: AppointmentListProps) {
+export function AppointmentList({ tab, appointments, onReschedule }: AppointmentListProps) {
   return (
     <div id={PANEL_ID} role="tabpanel" className={styles.list}>
       {appointments.length === 0 && (
         <EmptyState icon={Calendar} title={EMPTY_TITLES[tab]} message={EMPTY_MESSAGES[tab]} action={tab === "upcoming" ? <Button href={BOOKING_HREF}>{BOOK_LABEL_EMPTY}</Button> : undefined} />
       )}
       {appointments.map((appointment) => (
-        <AppointmentCard key={appointment.id} {...cardProps(appointment)} primaryHref={rescheduleHref(appointment)} secondaryHref={cancelHref(appointment)} />
+        <AppointmentCard
+          key={appointment.id}
+          {...cardProps(appointment)}
+          primaryHref={rescheduleHref(appointment)}
+          secondaryHref={cancelHref(appointment)}
+          onPrimaryClick={() => onReschedule(appointment)}
+        />
       ))}
     </div>
   );

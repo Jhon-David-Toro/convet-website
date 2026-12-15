@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { StaffShell } from "@/components/sections/StaffShell";
 import { ToastProvider } from "@/components/ui/Toast";
 import { requireRole } from "@/lib/auth/auth.access";
+import { loadData } from "@/lib/api/api.guard";
+import { getMyBranches } from "@/lib/api/staff.api";
 import { loadNotificationsSource } from "@/lib/notifications/notifications.source";
 import { NO_INDEX } from "@/lib/site/seo.constants";
 
@@ -25,11 +27,12 @@ export default async function StaffLayout({
     children,
 }: StaffLayoutProps) {
     const user = await requireRole(["STAFF", "ADMIN"]);
+    const { data: branches, error: branchesError } = await loadData(() => getMyBranches());
     const notifications = await loadNotificationsSource("staff");
 
     return (
         <ToastProvider>
-            <StaffShell user={{ name: `${user.firstName} ${user.lastName}` }} notifications={notifications}>
+            <StaffShell user={{ name: `${user.firstName} ${user.lastName}` }} notifications={notifications} branches={branches ?? []} branchesError={branchesError?.message}>
                 {children}
             </StaffShell>
         </ToastProvider>

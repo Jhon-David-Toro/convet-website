@@ -14,13 +14,13 @@ import {
   MODAL_DESCRIPTION,
   MODAL_TITLE,
   MODAL_WIDTH,
+  MODAL_SERVICE_OPTIONS,
   NOTES_HELPER,
   NOTES_PLACEHOLDER,
   NOTIFY_LABEL,
   PATIENT_PLACEHOLDER,
   SAVED_MESSAGE,
   SERVER_NOTE,
-  SERVICE_OPTIONS,
   VET_OPTIONS,
 } from "./AppointmentModal.constants";
 import type { AppointmentDialogProps } from "./AppointmentModal.types";
@@ -73,7 +73,7 @@ function AppointmentDialog({ onClose }: AppointmentDialogProps) {
     >
       <TextInput label="Patient & owner" placeholder={PATIENT_PLACEHOLDER} error={errors.patient} value={values.patient} onChange={(event) => setValue("patient", event.target.value)} />
       <div className={styles.pair}>
-        <Select label="Service" options={SERVICE_OPTIONS} value={values.service} onValueChange={(value) => setValue("service", value)} />
+        <Select label="Service" options={MODAL_SERVICE_OPTIONS} value={values.service} onValueChange={(value) => setValue("service", value)} />
         <Select label="Vet" options={VET_OPTIONS} value={values.vet} onValueChange={(value) => setValue("vet", value)} />
       </div>
       <DateInput label="Date" error={errors.date} value={values.date} onValueChange={(value) => setValue("date", value)} />

@@ -40,6 +40,7 @@ export function AppointmentCard({
   location,
   primaryHref,
   secondaryHref,
+  onPrimaryClick,
   statusLabel,
   className,
   ...rest
@@ -58,7 +59,7 @@ export function AppointmentCard({
       <div className={styles.details}>
         <AppointmentHeading service={service} status={status} statusLabel={statusLabel} view={view} />
         <AppointmentMeta items={meta} />
-        <AppointmentActions status={status} primaryHref={primaryHref} secondaryHref={secondaryHref} view={view} />
+        <AppointmentActions status={status} primaryHref={primaryHref} secondaryHref={secondaryHref} onPrimaryClick={onPrimaryClick} view={view} />
       </div>
     </article>
   );

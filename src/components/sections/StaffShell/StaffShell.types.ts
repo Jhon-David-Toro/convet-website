@@ -11,6 +11,10 @@ export type StaffShellProps = {
   user?: { name: string };
   /** Notifications of the signed-in user from the backend; without them the sample ones are shown. */
   notifications?: NotificationsSource;
+  /** Branches assigned to the signed-in STAFF user; empty when none or when the user is not STAFF. */
+  branches?: { branchId: string; name: string; timeZone: string; isActive: boolean }[];
+  /** Error when loading branches, if any. */
+  branchesError?: string;
 };
 
 export type StaffNavItem = {
