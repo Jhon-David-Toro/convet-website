@@ -76,14 +76,7 @@ jobs:
           mkdir -p site
           cp -r playwright-report site/playwright 2>/dev/null || true
           cp -r cucumber-report site/cucumber 2>/dev/null || true
-          {
-            echo '<!doctype html><meta charset="utf-8"><title>CONVET E2E</title>'
-            echo '<style>body{font:16px system-ui;max-width:640px;margin:48px auto;padding:0 16px}a{display:block;margin:8px 0}</style>'
-            echo "<h1>CONVET E2E · run #$GITHUB_RUN_NUMBER</h1>"
-            echo "<p>Branch <b>$BRANCH</b> · commit <code>${GITHUB_SHA::7}</code></p>"
-            echo '<a href="playwright/">Playwright report (videos, screenshots per step, traces)</a>'
-            echo '<a href="cucumber/">Cucumber / Gherkin report</a>'
-          } > site/index.html
+          node e2e/reports/summarize.mjs site
           {
             echo "slug=$SLUG"
             echo "root_url=$BASE/"
@@ -114,15 +107,7 @@ jobs:
         run: |
           git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" pages
           cd pages
-          {
-            echo '<!doctype html><meta charset="utf-8"><title>CONVET E2E reports</title>'
-            echo '<style>body{font:16px system-ui;max-width:640px;margin:48px auto;padding:0 16px}li{margin:6px 0}</style>'
-            echo '<h1>CONVET E2E reports</h1><h2>Latest by branch</h2><ul>'
-            for d in latest/*/; do [ -d "$d" ] && echo "<li><a href=\"$d\">$(basename "$d")</a></li>"; done
-            echo '</ul><h2>Runs</h2><ul>'
-            for n in $(ls runs 2>/dev/null | sort -rn); do echo "<li><a href=\"runs/$n/\">Run #$n</a></li>"; done
-            echo '</ul>'
-          } > index.html
+          node ../e2e/reports/build-index.mjs .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
