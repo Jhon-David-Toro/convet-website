@@ -17,6 +17,7 @@ export type AppointmentCardProps = Omit<ComponentPropsWithRef<"article">, "title
   location: string;
   primaryHref: string;
   secondaryHref?: string;
+  onPrimaryClick?: () => void;
   statusLabel?: string;
 };
 
@@ -39,7 +40,7 @@ export type AppointmentMetaProps = {
   items: AppointmentMetaItem[];
 };
 
-export type AppointmentActionsProps = Pick<AppointmentCardProps, "status" | "primaryHref" | "secondaryHref"> & {
+export type AppointmentActionsProps = Pick<AppointmentCardProps, "status" | "primaryHref" | "secondaryHref" | "onPrimaryClick"> & {
   view: AppointmentStatusView;
 };
 
