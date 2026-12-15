@@ -62,3 +62,19 @@ export function moveAppointment(groups: AppointmentGroups, id: string, from: key
 export function cancelDescription(appointment: CustomerAppointment): string {
   return `Move ${appointment.pet}'s ${appointment.weekday}, ${appointment.month} ${Number(appointment.day)} · ${appointment.startTime} visit to another day with ${appointment.vet} — free until 24 h before. Cancelling is still possible below.`;
 }
+
+/**
+ * Friendly weekday and date of an ISO day, e.g. "Fri, Oct 9".
+ *
+ * @param iso Date as `YYYY-MM-DD`.
+ * @returns The weekday and the day.
+ */
+export function formatArubaDate(iso: string): { weekday: string; day: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Aruba",
+    weekday: "short",
+    day: "2-digit",
+  }).formatToParts(new Date(`${iso}T00:00:00Z`));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return { weekday: get("weekday"), day: get("day") };
+}
