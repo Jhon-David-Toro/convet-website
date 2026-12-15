@@ -2,7 +2,7 @@ name: E2E (Playwright + Cucumber)
 
 on:
   push:
-    branches: [master, main]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
     inputs:
