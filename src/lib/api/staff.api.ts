@@ -7,14 +7,16 @@ import { collection } from "./api.contract";
 import type { TeamMember } from "@/lib/admin/admin.types";
 
 import { toTeamMember } from "./staff.mappers";
-import { STAFF_ENDPOINTS, branchStaffSchema, staffBranchSchema, staffBranchWithBranchSchema, staffMemberSchema, staffRecordSchema } from "./staff.contract";
+import { STAFF_ENDPOINTS, branchStaffSchema, publicVetSchema, staffBranchSchema, staffBranchWithBranchSchema, staffMemberSchema, staffRecordSchema, staffMyBranchSchema } from "./staff.contract";
 import type {
   BranchStaffDto,
   CreateStaffDto,
+  PublicVetDto,
   StaffBranchDto,
   StaffBranchWithBranchDto,
   StaffMemberDto,
   StaffRecordDto,
+  StaffMyBranchDto,
   UpdateStaffDto,
 } from "./staff.contract";
 
@@ -81,6 +83,16 @@ export const getStaffBranches = cache(async (idStaff: string): Promise<StaffBran
 );
 
 /**
+ * Branches assigned to the signed-in STAFF user, newest first. Cached for the length of a request.
+ *
+ * @returns The branches with their name, time zone and active status.
+ * @throws {ApiError} `forbidden` for non-staff users.
+ */
+export const getMyBranches = cache(async (): Promise<StaffMyBranchDto[]> =>
+  apiRequest(STAFF_ENDPOINTS.myBranches, { schema: collection(staffMyBranchSchema) }),
+);
+
+/**
  * Staff of a branch, every position, ended assignments included (admin).
  *
  * @param idBranch Id of the branch.
@@ -98,6 +110,19 @@ export async function getBranchStaff(idBranch: string): Promise<BranchStaffDto[]
  */
 export async function getBranchVets(idBranch: string): Promise<BranchStaffDto[]> {
   return (await getBranchStaff(idBranch)).filter(({ isActive, staff }) => isActive && staff.isActive && staff.position === "VETERINARIAN");
+}
+
+/**
+ * Bookable vets of a branch for customers: active assignments of active veterinarians,
+ * with only public fields (id, name, specialty). The backend already filters to active
+ * veterinarians, so no extra client-side filtering is needed.
+ *
+ * @param idBranch Id of the branch.
+ * @returns The public veterinarians of the branch.
+ * @throws {ApiError} `not-found` when the branch does not exist; `forbidden` without a session.
+ */
+export async function getBookableVets(idBranch: string): Promise<PublicVetDto[]> {
+  return apiRequest(STAFF_ENDPOINTS.ofBranch(idBranch), { schema: collection(publicVetSchema) });
 }
 
 /**
