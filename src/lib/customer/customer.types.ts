@@ -62,6 +62,7 @@ export type CustomerAppointment = {
   pet: string;
   vet: string;
   location: string;
+  branchId: string;
 };
 
 export type ReminderTone = "warning" | "error";
