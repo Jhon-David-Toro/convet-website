@@ -24,12 +24,6 @@ export const serviceSchema = z.object({
   category: serviceCategorySchema.optional(),
 });
 
-/** Answer of `DELETE /services/:id`: the service, now inactive. */
-export const deactivatedServiceSchema = z.object({ idService: z.string(), name: z.string(), slug: z.string(), isActive: z.literal(false) });
-
-/** Answer of `DELETE /service-categories/:id`: the category, now inactive. */
-export const deactivatedCategorySchema = z.object({ idCategory: z.string(), name: z.string(), slug: z.string(), isActive: z.literal(false) });
-
 export type ServiceCategoryDto = z.infer<typeof serviceCategorySchema>;
 
 export type ServiceDto = z.infer<typeof serviceSchema>;
@@ -65,6 +59,8 @@ export const CATALOG_TAGS = { services: "catalog:services", categories: "catalog
 export const CATALOG_ENDPOINTS = {
   services: "/services",
   service: (idService: string) => `/services/${encodeURIComponent(idService)}`,
+  serviceStatus: (idService: string) => `/services/${encodeURIComponent(idService)}/status`,
   categories: "/service-categories",
   category: (idCategory: string) => `/service-categories/${encodeURIComponent(idCategory)}`,
+  categoryStatus: (idCategory: string) => `/service-categories/${encodeURIComponent(idCategory)}/status`,
 } as const;
