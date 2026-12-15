@@ -15,7 +15,7 @@ const REAL_BACKEND = process.env.E2E_BACKEND_URL; // local app + a real deployed
 const REMOTE = Boolean(process.env.E2E_BASE_URL);
 const APP_PORT = Number(process.env.E2E_APP_PORT ?? 3100);
 const MOCK_PORT = Number(process.env.MOCK_BACKEND_PORT ?? 4010);
-const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${APP_PORT}`;
+const baseURL = process.env.E2E_BASE_URL || `http://localhost:${APP_PORT}`;
 
 const testDir = defineBddConfig({
   features: "e2e/features/**/*.feature",
