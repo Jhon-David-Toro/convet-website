@@ -11,20 +11,32 @@ import type {
 } from "../BookingFlow.types";
 
 /**
- * Manages the customer's booking selection and clears dependent fields
- * when the veterinarian or appointment date changes.
+ * Gestiona la selección de reserva del cliente y limpia los campos dependientes
+ * cuando cambia el veterinario o la fecha.
  *
- * @param params Initial pet and service identifiers.
- * @returns The selection, loading state and selection helpers.
+ * @param params Identificadores iniciales de mascota y servicio, y servicios de la sucursal.
+ * @returns La selección, el estado de carga y los helpers de selección.
  */
 export function useBookingSelection({
   initialPetId,
   initialServiceId,
+  branchServices,
 }: UseBookingSelectionParams): BookingSelectionState {
+  const validService = branchServices.find(
+    (bs) => bs.service.slug === initialServiceId,
+  );
+  const initialServiceSlug = validService ? validService.service.slug : "";
+  const initialBranchServiceId = validService
+    ? validService.idBranchService
+    : undefined;
+  const initialServiceName = validService ? validService.service.name : "";
+
   const initialSelection: BookingSelection = {
     ...EMPTY_SELECTION,
     petId: initialPetId,
-    serviceId: initialServiceId,
+    serviceId: initialServiceSlug,
+    branchServiceId: initialBranchServiceId,
+    serviceName: initialServiceName,
   };
 
   const [selection, setSelection] =
@@ -33,10 +45,10 @@ export function useBookingSelection({
   const { loading, start } = useLoadingDelay(LOADING_MS);
 
   /**
-   * Changes one value of the booking selection.
+   * Cambia un valor de la selección de reserva.
    *
-   * @param field Field to change.
-   * @param value New value of the field.
+   * @param field Campo a cambiar.
+   * @param value Nuevo valor del campo.
    */
   function setField<Field extends keyof BookingSelection>(
     field: Field,
@@ -49,9 +61,29 @@ export function useBookingSelection({
   }
 
   /**
-   * Selects a date, clears the selected time and starts the loading state.
+   * Selecciona un servicio de la sucursal y guarda su identificador de asignación.
    *
-   * @param iso Date in YYYY-MM-DD format.
+   * @param serviceId Slug del servicio.
+   * @param branchServiceId Id de la asignación servicio-sucursal.
+   * @param serviceName Nombre del servicio.
+   */
+  function chooseService(
+    serviceId: string,
+    branchServiceId: string,
+    serviceName: string,
+  ) {
+    setSelection((current) => ({
+      ...current,
+      serviceId,
+      branchServiceId,
+      serviceName,
+    }));
+  }
+
+  /**
+   * Selecciona una fecha, limpia la hora seleccionada e inicia el estado de carga.
+   *
+   * @param iso Fecha en formato YYYY-MM-DD.
    */
   function chooseDate(iso: string) {
     setSelection((current) => ({
@@ -64,9 +96,9 @@ export function useBookingSelection({
   }
 
   /**
-   * Selects a veterinarian and clears the previously selected date and time.
+   * Selecciona un veterinario y limpia la fecha y hora previamente seleccionadas.
    *
-   * @param vetId Veterinarian identifier, or "any".
+   * @param vetId Identificador del veterinario, o "any".
    */
   function chooseVet(vetId: string) {
     setSelection((current) => ({
@@ -78,7 +110,7 @@ export function useBookingSelection({
   }
 
   /**
-   * Restores the initial booking selection.
+   * Restaura la selección inicial de reserva.
    */
   function reset() {
     setSelection(initialSelection);
@@ -88,6 +120,7 @@ export function useBookingSelection({
     selection,
     loading,
     setField,
+    chooseService,
     chooseDate,
     chooseVet,
     reset,
