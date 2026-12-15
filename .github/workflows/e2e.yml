@@ -1,0 +1,83 @@
+name: E2E (Playwright + Cucumber)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Run against a deployed site instead of the local app + mock backend (e.g. https://convet-website.vercel.app)"
+        required: false
+        default: ""
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E (${{ inputs.base_url != '' && 'live' || 'mock backend' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_BASE_URL: ${{ inputs.base_url }}
+      # Credentials are only needed in live mode; the mock backend seeds its own users.
+      E2E_CUSTOMER_EMAIL: ${{ secrets.E2E_CUSTOMER_EMAIL }}
+      E2E_CUSTOMER_PASSWORD: ${{ secrets.E2E_CUSTOMER_PASSWORD }}
+      E2E_STAFF_EMAIL: ${{ secrets.E2E_STAFF_EMAIL }}
+      E2E_STAFF_PASSWORD: ${{ secrets.E2E_STAFF_PASSWORD }}
+      E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the app (mock mode only)
+        if: ${{ inputs.base_url == '' }}
+        run: |
+          node e2e/mock-backend/server.mjs &
+          sleep 1
+          pnpm build
+          kill %1
+        env:
+          BACKEND_API_URL: http://127.0.0.1:4010
+
+      - name: Run the E2E suite
+        run: pnpm e2e
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## E2E result"
+            echo ""
+            echo "Download the **e2e-evidence** artifact: \`playwright-report/\` (HTML report with videos, screenshots per step and traces)"
+            echo "and \`cucumber-report/index.html\` (Gherkin report)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evidence (reports, videos, screenshots, traces)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-evidence
+          path: |
+            playwright-report/
+            cucumber-report/
+            test-results/
+          retention-days: 30
+          if-no-files-found: warn
