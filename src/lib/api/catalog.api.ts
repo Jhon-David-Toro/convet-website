@@ -9,8 +9,6 @@ import {
   CATALOG_ENDPOINTS,
   CATALOG_REVALIDATE_SECONDS,
   CATALOG_TAGS,
-  deactivatedCategorySchema,
-  deactivatedServiceSchema,
   serviceCategorySchema,
   serviceSchema,
 } from "./catalog.contract";
@@ -98,7 +96,7 @@ export async function updateService(idService: string, dto: UpdateServiceDto): P
  * @throws {ApiError} `not-found` when the service is missing or already inactive.
  */
 export async function deactivateService(idService: string): Promise<void> {
-  await apiRequest(CATALOG_ENDPOINTS.service(idService), { method: "DELETE", schema: deactivatedServiceSchema });
+  await apiRequest(CATALOG_ENDPOINTS.serviceStatus(idService), { method: "PATCH", body: { isActive: false }, schema: serviceSchema });
 }
 
 /**
@@ -131,5 +129,5 @@ export async function updateServiceCategory(idCategory: string, dto: UpdateCateg
  * @throws {ApiError} `validation` when the category still has active services.
  */
 export async function deactivateServiceCategory(idCategory: string): Promise<void> {
-  await apiRequest(CATALOG_ENDPOINTS.category(idCategory), { method: "DELETE", schema: deactivatedCategorySchema });
+  await apiRequest(CATALOG_ENDPOINTS.categoryStatus(idCategory), { method: "PATCH", body: { isActive: false }, schema: serviceCategorySchema });
 }
