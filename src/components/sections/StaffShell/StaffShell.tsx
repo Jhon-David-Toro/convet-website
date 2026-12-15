@@ -24,7 +24,7 @@ import styles from "./StaffShell.module.scss";
  * @param props.notifications Notifications of the user from the backend.
  * @returns The rendered element.
  */
-export function StaffShell({ children, variant = "staff", user, notifications }: StaffShellProps) {
+export function StaffShell({ children, variant = "staff", user, notifications, branches, branchesError }: StaffShellProps) {
   const base = SHELL_CONFIGS[variant];
   const config = user ? { ...base, user: { name: user.name, role: base.user.role } } : base;
   const pathname = usePathname();
