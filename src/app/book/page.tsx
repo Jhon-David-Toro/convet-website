@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import { BookingFlow } from "@/components/sections/BookingFlow";
 import { loadData } from "@/lib/api/api.guard";
 import { getMyPets } from "@/lib/api/pets.api";
-import { findBookingService } from "@/lib/booking/booking.utils";
+import { getBranches, getBranchServices } from "@/lib/api/branches.api";
+import type { BranchServiceDto } from "@/lib/api/branches.contract";
 import { NO_INDEX } from "@/lib/site/seo.constants";
 import { addPetAction } from "@/app/app/(portal)/pets/actions";
+import { bookAppointment } from "./booking.action";
 import type { BookPageProps } from "./page.types";
 
 export const metadata: Metadata = {
@@ -19,23 +21,50 @@ export const metadata: Metadata = {
  * Booking page: ?service= starts the booking with that service already chosen.
  */
 export default async function BookPage({ searchParams }: BookPageProps) {
-  const [{ service }, petsResult] = await Promise.all([
+  const [{ service }, petsResult, branchesResult] = await Promise.all([
     searchParams,
     loadData(getMyPets),
+    loadData(getBranches),
   ]);
 
-  // Do not render a booking with fake or incomplete pet data.
   if ("error" in petsResult) {
     throw petsResult.error;
   }
+  if ("error" in branchesResult) {
+    throw branchesResult.error;
+  }
+
+  const branches = branchesResult.data;
+  const activeBranch = branches.find((branch) => branch.isActive);
+  if (!activeBranch) {
+    throw new Error("No active branch available for bookings");
+  }
+  const branchId = activeBranch.idBranch;
+
+  const branchServicesResult = await loadData(() => getBranchServices(branchId));
+
+  let branchServices: BranchServiceDto[] = [];
+  let servicesError: string | undefined;
+
+  if ("error" in branchServicesResult) {
+    servicesError = branchServicesResult.error?.message;
+  } else {
+    branchServices = branchServicesResult.data;
+  }
+
+  const initialServiceId =
+    service && branchServices.find((bs) => bs.service.slug === service)
+      ? service
+      : undefined;
 
   return (
     <BookingFlow
       pets={petsResult.data}
+      branchServices={branchServices}
+      initialServiceId={initialServiceId}
+      error={servicesError}
       onAddPet={addPetAction}
-      initialServiceId={
-        service && findBookingService(service) ? service : undefined
-      }
+      onConfirm={(selection) => bookAppointment(branchId, selection)}
     />
   );
 }
