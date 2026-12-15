@@ -24,6 +24,8 @@ import { FlowContent } from "./parts/FlowContent";
  */
 export function BookingFlow({
   pets,
+  branchServices,
+  error,
   initialServiceId,
   onConfirm,
   onAddPet,
@@ -36,8 +38,18 @@ export function BookingFlow({
   const flow = useBookingFlow({
     initialPetId,
     initialServiceId,
+    branchServices,
     onConfirm,
   });
+
+  if (error) {
+    return (
+      <p>
+        No se pudieron cargar los servicios de la sucursal. Intenta de nuevo
+        más tarde.
+      </p>
+    );
+  }
 
   function handlePetCreated(pet: PetItem) {
     setBookingPets((current) => [...current, pet]);
