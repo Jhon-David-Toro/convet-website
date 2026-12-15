@@ -14,7 +14,7 @@ export function ChoiceStep({
   pets,
   onAddPet,
 }: FlowContentProps) {
-  const { step, selection, setField, chooseVet } = flow;
+  const { step, selection, setField, chooseVet, branchServices, chooseService } = flow;
 
   if (step === "pet") {
     return (
@@ -48,7 +48,9 @@ export function ChoiceStep({
       <StepService
         selection={selection}
         setField={setField}
-        pet={selectedPet}
+        pet={selectedPet!}
+        branchServices={branchServices}
+        chooseService={chooseService}
       />
     );
   }
