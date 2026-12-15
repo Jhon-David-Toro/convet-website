@@ -15,16 +15,22 @@ import styles from "../AppointmentCard.module.scss";
  * @param props.view How the status is presented.
  * @returns The rendered element.
  */
-export function AppointmentActions({ status, primaryHref, secondaryHref, view }: AppointmentActionsProps) {
+export function AppointmentActions({ status, primaryHref, secondaryHref, onPrimaryClick, view }: AppointmentActionsProps) {
   const canCancel = secondaryHref && CANCELLABLE_STATUSES.includes(status);
 
   return (
     <div className={styles.actions}>
-      <Button variant="primary" size="small" href={primaryHref} leadingIcon={Refresh} trailingIcon={view.trailing}>
-        {view.primary}
-      </Button>
+      {onPrimaryClick ? (
+        <Button type="button" variant="primary" size="small" onClick={onPrimaryClick} leadingIcon={Refresh} trailingIcon={view.trailing} disabled={false}>
+          {view.primary}
+        </Button>
+      ) : (
+        <Button variant="primary" size="small" href={primaryHref} leadingIcon={Refresh} trailingIcon={view.trailing}>
+          {view.primary}
+        </Button>
+      )}
       {canCancel && (
-        <Button variant="tertiary" size="small" href={secondaryHref}>
+        <Button type="button" variant="tertiary" size="small" href={secondaryHref}>
           Cancel
         </Button>
       )}
