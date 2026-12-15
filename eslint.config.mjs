@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     languageOptions: { parserOptions: { projectService: true } },
     rules: { "@typescript-eslint/no-deprecated": "error" },
   },
+  // E2E: Playwright fixtures take a `use` callback that is not a React hook
+  { files: ["e2e/**", "playwright.config.ts"], rules: { "react-hooks/rules-of-hooks": "off" } },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -20,6 +22,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".features-gen/**",
+    "playwright-report/**",
+    "cucumber-report/**",
+    "test-results/**",
   ]),
 ]);
 

@@ -47,3 +47,9 @@ next-env.d.ts
 # claude code instructions (local only)
 CLAUDE.md
 !.env.example
+
+# e2e (generated)
+/.features-gen/
+/cucumber-report/
+/test-results/
+/playwright-report/
