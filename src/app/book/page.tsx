@@ -8,6 +8,7 @@ import type { BranchServiceDto } from "@/lib/api/branches.contract";
 import { NO_INDEX } from "@/lib/site/seo.constants";
 import { addPetAction } from "@/app/app/(portal)/pets/actions";
 import { bookAppointment } from "./booking.action";
+import type { BookingSelection } from "@/components/sections/BookingFlow/BookingFlow.types";
 import type { BookPageProps } from "./page.types";
 
 export const metadata: Metadata = {
@@ -57,6 +58,12 @@ export default async function BookPage({ searchParams }: BookPageProps) {
       ? service
       : undefined;
 
+  /** Server Action: a plain closure cannot be passed from a Server Component to the client flow. */
+  async function confirmBooking(selection: BookingSelection) {
+    "use server";
+    return bookAppointment(branchId, selection);
+  }
+
   return (
     <BookingFlow
       pets={petsResult.data}
@@ -64,7 +71,7 @@ export default async function BookPage({ searchParams }: BookPageProps) {
       initialServiceId={initialServiceId}
       error={servicesError}
       onAddPet={addPetAction}
-      onConfirm={(selection) => bookAppointment(branchId, selection)}
+      onConfirm={confirmBooking}
     />
   );
 }
