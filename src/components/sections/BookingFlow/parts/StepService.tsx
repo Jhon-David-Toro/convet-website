@@ -1,28 +1,46 @@
-import { Alert } from "@/components/ui/Alert";
-
-import { SERVICE_SUBTITLE_NOTE, TIP_TEXT, TIP_TITLE } from "../BookingFlow.constants";
+import { SERVICE_SUBTITLE_NOTE } from "../BookingFlow.constants";
 import type { StepServiceProps } from "../BookingFlow.types";
 import { serviceOptions } from "../BookingFlow.utils";
 import { OptionList } from "./OptionList";
 
 /**
- * Step 2: which service the pet needs, with a tip to add every due vaccine to the same visit.
+ * Paso 2: qué servicio necesita la mascota, con un consejo para agregar cada vacuna pendiente a la misma visita.
  *
- * @param props Props of the component, see {@link StepServiceProps}.
- * @param props.selection What is selected so far.
- * @param props.setField Changes one value of the selection.
- * @param props.pet Chosen pet.
- * @returns The rendered element.
+ * @param props Props del componente, véase {@link StepServiceProps}.
+ * @param props.selection Qué se eligió hasta ahora.
+ * @param props.setField Cambia un valor de la selección.
+ * @param props.pet Mascota elegida.
+ * @param props.branchServices Servicios ofrecidos por la sucursal.
+ * @param props.chooseService Selecciona un servicio de la sucursal.
+ * @returns El elemento renderizado.
  */
-export function StepService({ selection, setField, pet }: StepServiceProps) {
+export function StepService({
+  selection,
+  branchServices,
+  chooseService,
+}: StepServiceProps) {
+  if (branchServices.length === 0) {
+    return (
+      <p>
+        Esta sucursal no tiene servicios disponibles para reservar en línea.
+      </p>
+    );
+  }
+
   return (
     <>
-      <OptionList name="service" label={SERVICE_SUBTITLE_NOTE} options={serviceOptions(pet.id, [pet])} value={selection.serviceId} onChange={(id) => setField("serviceId", id)} />
-      {(pet.vaccineStatus === "due-soon" || pet.vaccineStatus === "overdue") && (
-        <Alert tone="info" title={TIP_TITLE}>
-          {TIP_TEXT}
-        </Alert>
-      )}
+      <OptionList
+        name="service"
+        label={SERVICE_SUBTITLE_NOTE}
+        options={serviceOptions(branchServices)}
+        value={selection.serviceId}
+        onChange={(id) => {
+          const bs = branchServices.find((b) => b.service.slug === id);
+          if (bs) {
+            chooseService(bs.service.slug, bs.idBranchService, bs.service.name);
+          }
+        }}
+      />
     </>
   );
 }
