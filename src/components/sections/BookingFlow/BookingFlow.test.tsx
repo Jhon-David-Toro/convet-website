@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PetItem } from "@/lib/customer/customer.types";
+import type { BranchServiceDto } from "@/lib/api/branches.contract";
 import { pickOption } from "@/test/pickOption";
 import { BookingFlow } from "./BookingFlow";
 import { EMPTY_SELECTION } from "./BookingFlow.constants";
@@ -48,9 +49,62 @@ const PETS: PetItem[] = [
   },
 ];
 
+const BRANCH_SERVICES: BranchServiceDto[] = [
+  {
+    idBranchService: "bs-consultations",
+    branchId: "branch-1",
+    serviceId: "service-1",
+    isActive: true,
+    service: {
+      idService: "service-1",
+      name: "Consultation",
+      slug: "consultations",
+      description: "General consultation",
+      shortDescription: "Check-up",
+      isPublished: true,
+      isActive: true,
+      categoryId: "cat-1",
+      category: {
+        idCategory: "cat-1",
+        name: "General",
+        slug: "general",
+        description: "General care",
+        isActive: true,
+      },
+    },
+    prices: [],
+  },
+  {
+    idBranchService: "bs-vaccinations",
+    branchId: "branch-1",
+    serviceId: "service-2",
+    isActive: true,
+    service: {
+      idService: "service-2",
+      name: "Vaccination",
+      slug: "vaccinations",
+      description: "Core and lifestyle vaccines",
+      shortDescription: "Vaccines",
+      isPublished: true,
+      isActive: true,
+      categoryId: "cat-1",
+      category: {
+        idCategory: "cat-1",
+        name: "General",
+        slug: "general",
+        description: "General care",
+        isActive: true,
+      },
+    },
+    prices: [],
+  },
+];
+
 const SELECTION = {
   petId: "luna",
   serviceId: "vaccinations",
+  branchServiceId: "bs-vaccinations",
+  serviceName: "Vaccination",
   vetId: "shirley",
   date: "2026-10-09",
   time: "9:30 AM",
@@ -62,14 +116,15 @@ const SELECTION = {
  * Renders the booking flow with the customer's registered pets.
  */
 function renderBookingFlow(
-  props: Omit<BookingFlowProps, "pets"> & {
+  props: Omit<BookingFlowProps, "pets" | "branchServices"> & {
     pets?: PetItem[];
+    branchServices?: BranchServiceDto[];
   } = {},
 ) {
-  const { pets = PETS, ...bookingProps } = props;
+  const { pets = PETS, branchServices = BRANCH_SERVICES, ...bookingProps } = props;
 
   return render(
-    <BookingFlow pets={pets} {...bookingProps} />,
+    <BookingFlow pets={pets} branchServices={branchServices} {...bookingProps} />,
   );
 }
 
@@ -145,7 +200,7 @@ describe("BookingFlow", () => {
     ).toBeDisabled();
   });
 
-  it("does not let the customer pick a service that is booked by the team", async () => {
+  it("shows all branch services as available regardless of pet vaccine status", async () => {
     const pets: PetItem[] = [
       {
         ...PETS[0],
@@ -157,13 +212,16 @@ describe("BookingFlow", () => {
 
     await next();
 
-    expect(
-      screen.getByRole("radio", { name: /Treatment follow-up/ }),
-    ).toBeDisabled();
+    // All services from the branch are available; none are disabled.
+    const vaccinationOption = screen.getByRole("radio", { name: /Vaccination/ });
+    expect(vaccinationOption).not.toBeDisabled();
 
-    expect(
-      screen.getByText("Tip: add both vaccines to one visit"),
-    ).toBeInTheDocument();
+    const consultationOption = screen.getByRole("radio", { name: /Consultation/ });
+    expect(consultationOption).not.toBeDisabled();
+
+    // No vaccine tip is shown because service options come from the backend,
+    // not from a static list tied to pet vaccine status.
+    expect(screen.queryByText("Tip: add both vaccines to one visit")).not.toBeInTheDocument();
   });
 
   it("starts with the service chosen when it comes from a service page", async () => {
@@ -425,6 +483,35 @@ describe("BookingFlow", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it("shows an empty state when the branch has no services", async () => {
+    renderBookingFlow({ branchServices: [] });
+
+    await next();
+
+    expect(
+      screen.getByText(
+        /Esta sucursal no tiene servicios disponibles para reservar en línea/,
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getAllByRole("button", { name: "Continue" })[0],
+    ).toBeDisabled();
+  });
+
+  it("shows an error state when services cannot be loaded", async () => {
+    renderBookingFlow({
+      branchServices: [],
+      error: "No se pudieron cargar los servicios de la sucursal.",
+    });
+
+    expect(
+      screen.getByText(
+        /No se pudieron cargar los servicios de la sucursal/,
+      ),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("booking flow utils", () => {
@@ -605,6 +692,7 @@ describe("booking flow utils edge cases", () => {
       ...EMPTY_SELECTION,
       petId: "new",
       serviceId: "vaccinations",
+      serviceName: "Vaccination",
     };
 
     expect(barSummaryLine(selection, PETS)).toBe(
