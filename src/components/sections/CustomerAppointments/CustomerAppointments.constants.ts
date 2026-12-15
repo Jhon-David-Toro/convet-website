@@ -37,6 +37,7 @@ export const CHANGE_ACTION = "Chat on WhatsApp";
 export const APPOINTMENTS_HREF = "/app/appointments";
 
 export const CANCEL_PARAM = "cancel";
+export const RESCHEDULE_PARAM = "reschedule";
 
 export const BOOK_LABEL_EMPTY = "Book a visit";
 
@@ -46,6 +47,19 @@ export const CANCEL_MODAL = {
   reschedule: "Reschedule",
 };
 
+export const RESCHEDULE_MODAL = {
+  title: "Move appointment",
+  description: (
+    pet: string,
+    service: string,
+    location: string,
+    currentTime: string,
+  ) => `Move ${pet}'s ${service} at ${location} (currently ${currentTime}) to another day and time.`,
+  confirm: "Move appointment",
+};
+
 export const CANCELLED_MESSAGE = "Appointment cancelled. We emailed you a confirmation.";
+
+export const RESCHEDULED_MESSAGE = "Appointment moved. We emailed you the new time.";
 
 export const UNDO_LABEL = "Undo";
